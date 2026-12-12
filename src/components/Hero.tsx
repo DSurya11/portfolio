@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Trophy, ExternalLink } from 'lucide-react';
 import { GithubIcon, LinkedinIcon } from './icons';
@@ -9,6 +9,7 @@ import { onReady, useAppReady, markDone } from '../lib/ready';
 
 const typingPhrases = [
   'I build platforms on Kubernetes and AWS',
+  'I automate Kubernetes upgrades, with rollback',
   'I automate delivery: CI, GitOps, Terraform',
   'I build AI agents whose answers are checked in code',
   'I build full-stack and ML systems',
@@ -33,7 +34,10 @@ const rise = (delay: number, ready: boolean) => ({
 // (name and photo travel at different speeds), never from the mouse.
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
-  const ready = useAppReady();
+  const appReady = useAppReady();
+  // The intro (name, photo, then the words) starts only when it can really be seen.
+  const [started, setStarted] = useState(false);
+  const ready = appReady && (started || reducedMotion());
 
   useGSAP(
     () => {
@@ -44,8 +48,43 @@ export default function Hero() {
       intro
         .from(split.chars, { yPercent: 105, rotateX: -80, transformOrigin: '50% 100%', stagger: 0.06, duration: 1.4 }, 0.35)
         .fromTo('.hero-person', { clipPath: 'inset(100% 0% 0% 0%)', y: 60 }, { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1.6 }, 0.6);
-      // Plays once the loading screen lifts.
-      const off = onReady(() => intro.play());
+      // Plays once the loading screen lifts, but never unseen: it also waits until the photo is
+      // decoded and the font is loaded (a slow network can outlast the loader's 1.6 s cap), and
+      // until the tab is on screen (a page opened in a background tab used to finish its intro
+      // there). Capped at 6 s, so a failed image can't keep the hero hidden.
+      let cancelled = false;
+      const off = onReady(() => {
+        const img = root.current!.querySelector<HTMLImageElement>('.hero-person')!;
+        const photo = new Promise<void>((res) => {
+          if (img.complete) return res();
+          img.addEventListener('load', () => res(), { once: true });
+          img.addEventListener('error', () => res(), { once: true });
+        }).then(() => img.decode().catch(() => {}));
+        const font = document.fonts?.load('900 1em "Inter Variable"').catch(() => {}) ?? Promise.resolve();
+        const cap = new Promise<void>((res) => window.setTimeout(res, 6000));
+        const visible = () =>
+          new Promise<void>((res) => {
+            if (document.visibilityState === 'visible') return res();
+            const on = () => {
+              if (document.visibilityState !== 'visible') return;
+              document.removeEventListener('visibilitychange', on);
+              res();
+            };
+            document.addEventListener('visibilitychange', on);
+          });
+        Promise.race([Promise.all([photo, font]), cap])
+          .then(visible)
+          .then(() => {
+            // Two frames later, so the first frames of the intro aren't lost to startup work.
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                if (cancelled) return;
+                intro.play();
+                setStarted(true);
+              }),
+            );
+          });
+      });
 
       const out = { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true };
       // Transform and opacity only while scrolling: anything that changes layout (like letter
@@ -53,7 +92,10 @@ export default function Hero() {
       gsap.to('.hero-name', { yPercent: -18, scale: 0.96, ease: 'none', scrollTrigger: out });
       gsap.to('.hero-person', { yPercent: -14, scale: 1.04, ease: 'none', scrollTrigger: out });
       gsap.to('.hero-copy', { y: -60, opacity: 0, ease: 'none', scrollTrigger: { ...out, end: '60% top' } });
-      return off;
+      return () => {
+        cancelled = true;
+        off();
+      };
     },
     { scope: root },
   );
@@ -94,7 +136,7 @@ export default function Hero() {
       <div className="hero-copy page-x relative z-20 -mt-24 pb-14 text-center lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:pb-16 lg:text-left">
         <div className="lg:max-w-[34rem]">
           <motion.div {...rise(0.6, ready)}>
-            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#00d4ff55] bg-black/85 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[#00d4ff] sm:text-xs sm:tracking-widest">
+            <span className="hero-badge mb-5 inline-flex items-center gap-2 rounded-full border border-[#00d4ff55] bg-black/85 px-3 py-1 font-mono text-[11px] uppercase tracking-wide text-[#00d4ff] sm:text-xs sm:tracking-widest">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00d4ff] opacity-60" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#00d4ff]" />
@@ -106,7 +148,7 @@ export default function Hero() {
           <h1 className="text-2xl font-semibold text-white sm:text-3xl">
             Hi, I'm Surya
           </h1>
-          <motion.p {...rise(0.7, ready)} className="mt-2 flex min-h-[2.6em] items-start justify-center font-mono text-lg text-slate-300 sm:text-2xl lg:justify-start">
+          <motion.p {...rise(0.7, ready)} className="hero-typing mt-2 flex min-h-[2.6em] items-start justify-center font-mono text-lg text-slate-300 sm:text-2xl lg:justify-start">
             <span>
               <span className="text-[#00d4ff]">&gt; </span>
               <DecryptCycle phrases={typingPhrases} />
@@ -118,7 +160,7 @@ export default function Hero() {
             <span className="font-semibold text-[#00d4ff]">8.1</span>
           </p>
 
-          <motion.div {...rise(0.85, ready)} className="mb-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+          <motion.div {...rise(0.85, ready)} className="hero-actions mb-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
             <button
               onClick={() => scrollToId('#projects')}
               className="group relative overflow-hidden rounded-lg bg-[#00d4ff] px-7 py-3.5 text-sm font-semibold text-[#0a0a0f] transition-colors hover:bg-[#33ddff]"
@@ -136,7 +178,7 @@ export default function Hero() {
             </a>
           </motion.div>
 
-          <motion.div {...rise(1, ready)} className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+          <motion.div {...rise(1, ready)} className="hero-socials flex flex-wrap items-center justify-center gap-2 lg:justify-start">
             {socialLinks.map((s) => (
               <a
                 key={s.label}
@@ -144,7 +186,8 @@ export default function Hero() {
                 target="_blank"
                 rel="noopener noreferrer"
                 title={s.label}
-                className="flex items-center gap-2 rounded-lg border border-[#ffffff20] bg-black/80 px-3.5 py-2 text-sm text-slate-400 transition-colors duration-200 hover:border-[#00d4ff66] hover:text-[#00d4ff]"
+                aria-label={s.label}
+                className="hero-social flex items-center gap-2 rounded-lg border border-[#ffffff20] bg-black/80 px-3.5 py-2 text-sm text-slate-400 transition-colors duration-200 hover:border-[#00d4ff66] hover:text-[#00d4ff]"
               >
                 {s.icon}
                 <span className="hidden sm:inline">{s.label}</span>

@@ -5,6 +5,7 @@ import { scrollToId, lockScroll } from '../lib/scroll';
 const navLinks = [
   { label: 'About', href: '#about' },
   { label: 'Experience', href: '#experience' },
+  { label: 'AMSense', href: '#amsense' },
   { label: 'Platform', href: '#platform' },
   { label: 'Projects', href: '#projects' },
   { label: 'Skills', href: '#skills' },

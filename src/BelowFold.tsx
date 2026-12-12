@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import About from './components/About';
 import Skills from './components/Skills';
 import Experience from './components/Experience';
+import AMSense from './components/AMSense';
 import Platform from './components/Platform';
 import Projects from './components/Projects';
 import Achievements from './components/Achievements';
@@ -26,6 +27,7 @@ export default function BelowFold() {
       <main className="relative z-10">
         <About />
         <Experience />
+        <AMSense />
         <Platform />
         <Projects />
         <Skills />
