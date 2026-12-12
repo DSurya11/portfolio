@@ -26,7 +26,11 @@ function check() {
 
 if (typeof window !== 'undefined') {
   window.setTimeout(reveal, MAX_WAIT);
-  (document.fonts?.ready ?? Promise.resolve()).then(() => markDone('fonts'));
+  // Ask for the hero's heavy weight explicitly: fonts.ready alone can resolve before the page has
+  // requested the bundled font at all.
+  Promise.all([document.fonts?.load('900 1em "Inter Variable"'), document.fonts?.ready])
+    .catch(() => {})
+    .then(() => markDone('fonts'));
 }
 
 export function markDone(part: string) {
