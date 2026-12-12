@@ -217,7 +217,8 @@ export default function About() {
             <p ref={bio} className="text-slate-200 text-xl md:text-2xl leading-relaxed mb-8">
               I'm a final year Computer Science student at <span className="text-[#00d4ff] font-medium">IIITDM Jabalpur</span>.
               I'm an R&amp;D intern at Airspan Networks, where I deploy a telecom network-management product with Helm on
-              Kubernetes and automate its regression testing. In my own time I built an internal developer platform on AWS:
+              Kubernetes, automate its regression testing, and built AMSense: an internal portal that upgrades, monitors and
+              repairs its servers, with Claude agents that act only after a person approves. In my own time I built an internal developer platform on AWS:
               Terraform, EKS, Argo CD, Backstage and a shared CI that signs what it builds. I also build AI agents: a voice
               mock interviewer, a job-search assistant and a market-news Q&amp;A, each with its answers checked in code.
             </p>

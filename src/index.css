@@ -188,3 +188,8 @@ body {
 
 .slab:hover .slab-top { stroke: #e2e8f0; }
 .slab:focus-visible .slab-top { stroke: #ffffff; stroke-width: 2; }
+
+/* AMSense pipeline: a ring that spreads out from the stage running now. */
+@keyframes stagepulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+.stage-pulse { transform-box: fill-box; transform-origin: center; animation: stagepulse 1.1s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .stage-pulse { animation: none; } }
